@@ -1,0 +1,13 @@
+[Unit]
+Description=RetroCAR Platform Services
+Wants=retrocar@diagd.service
+Wants=retrocar@telemetryd.service
+Wants=retrocar@storaged.service
+Wants=retrocar@lightingd.service
+Wants=retrocar@headlightd.service
+Wants=retrocar@voiced.service
+Wants=retrocar@uicore.service
+After=local-fs.target network-online.target
+
+[Install]
+WantedBy=multi-user.target

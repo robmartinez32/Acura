@@ -1,0 +1,13 @@
+[Unit]
+Description=RetroCAR Application Stack
+Wants=retrocar-diagd.service
+Wants=retrocar-python@telemetryd.service
+Wants=retrocar-python@storaged.service
+Wants=retrocar-python@lightingd.service
+Wants=retrocar-python@headlightd.service
+Wants=retrocar-python@voiced.service
+Wants=retrocar-uicore.service
+After=network-online.target graphical.target
+
+[Install]
+WantedBy=multi-user.target

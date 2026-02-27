@@ -1,0 +1,25 @@
+[Unit]
+Description=RetroCAR Pending Update Health Check
+After=retrocar-stack.target
+ConditionPathExists=/opt/retrocar/deploy/scripts/check_update_health.sh
+
+[Service]
+Type=oneshot
+User=root
+Group=root
+ExecStart=/opt/retrocar/deploy/scripts/check_update_health.sh --state-dir /var/lib/retrocar/update --target-root /opt/retrocar --restart-target retrocar-stack.target --service retrocar-diagd.service --service retrocar-python@telemetryd.service --service retrocar-python@storaged.service --service retrocar-python@lightingd.service --service retrocar-python@headlightd.service --service retrocar-python@voiced.service --service retrocar-uicore.service
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+LockPersonality=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+RestrictNamespaces=true
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+RestrictAddressFamilies=AF_UNIX
+ReadWritePaths=/opt/retrocar /var/lib/retrocar /run/retrocar /var/log/retrocar

@@ -1,0 +1,209 @@
+syntax = "proto3";
+
+package retrocar.v1;
+
+option cc_enable_arenas = true;
+
+message Empty {}
+
+enum SourceType {
+  SOURCE_TYPE_UNSPECIFIED = 0;
+  SOURCE_TYPE_GPS = 1;
+  SOURCE_TYPE_IMU = 2;
+  SOURCE_TYPE_BATTERY_ADC = 3;
+  SOURCE_TYPE_ANALOG_FRONTEND = 4;
+  SOURCE_TYPE_OBD = 5;
+  SOURCE_TYPE_ECU_SERIAL = 6;
+  SOURCE_TYPE_SIMULATED = 7;
+}
+
+enum GpsFixType {
+  GPS_FIX_TYPE_UNSPECIFIED = 0;
+  GPS_FIX_TYPE_NONE = 1;
+  GPS_FIX_TYPE_2D = 2;
+  GPS_FIX_TYPE_3D = 3;
+}
+
+enum Severity {
+  SEVERITY_UNSPECIFIED = 0;
+  SEVERITY_INFO = 1;
+  SEVERITY_WARN = 2;
+  SEVERITY_CRITICAL = 3;
+}
+
+enum LightingMode {
+  LIGHTING_MODE_UNSPECIFIED = 0;
+  LIGHTING_MODE_STATIC = 1;
+  LIGHTING_MODE_BREATH = 2;
+  LIGHTING_MODE_RAINBOW = 3;
+  LIGHTING_MODE_MUSIC_REACTIVE = 4;
+  LIGHTING_MODE_OFF = 5;
+}
+
+enum HeadlightAction {
+  HEADLIGHT_ACTION_UNSPECIFIED = 0;
+  HEADLIGHT_ACTION_UP = 1;
+  HEADLIGHT_ACTION_DOWN = 2;
+  HEADLIGHT_ACTION_FLASH = 3;
+  HEADLIGHT_ACTION_AUTO = 4;
+}
+
+enum LapTimerState {
+  LAP_TIMER_STATE_UNSPECIFIED = 0;
+  LAP_TIMER_STATE_IDLE = 1;
+  LAP_TIMER_STATE_ARMED = 2;
+  LAP_TIMER_STATE_RUNNING = 3;
+  LAP_TIMER_STATE_PAUSED = 4;
+  LAP_TIMER_STATE_FINISHED = 5;
+}
+
+enum HealthStatusLevel {
+  HEALTH_STATUS_LEVEL_UNSPECIFIED = 0;
+  HEALTH_STATUS_LEVEL_OK = 1;
+  HEALTH_STATUS_LEVEL_DEGRADED = 2;
+  HEALTH_STATUS_LEVEL_FAILING = 3;
+}
+
+message ScalarWithConfidence {
+  double value = 1;
+  float confidence = 2;
+}
+
+message TelemetrySnapshot {
+  int64 timestamp_ms = 1;
+  repeated SourceType sources_active = 2;
+
+  ScalarWithConfidence vehicle_speed_mps = 3;
+  ScalarWithConfidence engine_rpm = 4;
+  ScalarWithConfidence coolant_temp_c = 5;
+  ScalarWithConfidence battery_voltage_v = 6;
+  ScalarWithConfidence fuel_level_pct = 7;
+
+  double lat = 8;
+  double lon = 9;
+  GpsFixType gps_fix_type = 10;
+  ScalarWithConfidence gps_speed_mps = 11;
+
+  ScalarWithConfidence accel_mps2_x = 12;
+  ScalarWithConfidence accel_mps2_y = 13;
+  ScalarWithConfidence accel_mps2_z = 14;
+
+  ScalarWithConfidence gyro_rps_x = 15;
+  ScalarWithConfidence gyro_rps_y = 16;
+  ScalarWithConfidence gyro_rps_z = 17;
+
+  ScalarWithConfidence zero_to_sixty_estimate_s = 18;
+  ScalarWithConfidence trip_distance_m = 19;
+  ScalarWithConfidence trip_duration_s = 20;
+  LapTimerState lap_timer_state = 21;
+}
+
+message AlertEvent {
+  Severity severity = 1;
+  string code = 2;
+  string message = 3;
+  int64 timestamp_ms = 4;
+}
+
+message LightingCommand {
+  string preset_id = 1;
+  uint32 r = 2;
+  uint32 g = 3;
+  uint32 b = 4;
+  float brightness = 5;
+  LightingMode mode = 6;
+  bool allowed_while_driving = 7;
+}
+
+message LightingStatus {
+  LightingCommand active_command = 1;
+  bool unsafe_mode_enabled = 2;
+  int64 timestamp_ms = 3;
+}
+
+message HeadlightCommand {
+  HeadlightAction action = 1;
+  bool user_initiated = 2;
+  bool bypass_automation = 3;
+  bool require_confirm = 4;
+}
+
+message HeadlightStatus {
+  string state = 1;
+  bool oem_override_active = 2;
+  bool fault_active = 3;
+  string fault_code = 4;
+  int64 timestamp_ms = 5;
+}
+
+message SystemSetting {
+  string key = 1;
+  oneof value {
+    string string_value = 2;
+    int64 int_value = 3;
+    double double_value = 4;
+    bool bool_value = 5;
+    bytes json_value = 6;
+  }
+}
+
+message VoiceIntent {
+  string intent_name = 1;
+  map<string, string> slots = 2;
+  int64 timestamp_ms = 3;
+}
+
+message HealthReport {
+  string service_name = 1;
+  HealthStatusLevel status = 2;
+  string version = 3;
+  int64 timestamp_ms = 4;
+  repeated string details = 5;
+}
+
+message TripSession {
+  string id = 1;
+  int64 start_ts_ms = 2;
+  int64 end_ts_ms = 3;
+  double distance_m = 4;
+  double duration_s = 5;
+}
+
+message TripList {
+  repeated TripSession trips = 1;
+}
+
+service HealthService {
+  rpc GetHealth(Empty) returns (HealthReport);
+  rpc WatchHealth(Empty) returns (stream HealthReport);
+}
+
+service TelemetryService {
+  rpc StreamSnapshots(Empty) returns (stream TelemetrySnapshot);
+  rpc StreamAlerts(Empty) returns (stream AlertEvent);
+}
+
+service TripService {
+  rpc StartTrip(Empty) returns (TripSession);
+  rpc StopTrip(Empty) returns (TripSession);
+  rpc GetTrips(Empty) returns (TripList);
+}
+
+service LightingService {
+  rpc SetMode(LightingCommand) returns (LightingStatus);
+  rpc GetStatus(Empty) returns (LightingStatus);
+}
+
+service HeadlightService {
+  rpc Command(HeadlightCommand) returns (HeadlightStatus);
+  rpc Status(Empty) returns (HeadlightStatus);
+}
+
+service SettingsService {
+  rpc SetSetting(SystemSetting) returns (SystemSetting);
+  rpc GetSetting(SystemSetting) returns (SystemSetting);
+}
+
+service VoiceService {
+  rpc DispatchIntent(VoiceIntent) returns (Empty);
+}

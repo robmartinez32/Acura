@@ -1,0 +1,39 @@
+[Unit]
+Description=RetroCAR %i daemon
+PartOf=retrocar-stack.target
+After=retrocar-diagd.service
+Requires=retrocar-diagd.service
+ConditionPathExists=/opt/retrocar/services/%i/main.py
+
+[Service]
+Type=simple
+User=retrocar
+Group=retrocar
+WorkingDirectory=/opt/retrocar
+EnvironmentFile=-/etc/retrocar/%i.env
+Environment=PYTHONUNBUFFERED=1
+Environment=PYTHONPATH=/opt/retrocar:/opt/retrocar/libs/common_py:/opt/retrocar/gen/python
+ExecStart=/opt/retrocar/.venv/bin/python /opt/retrocar/services/%i/main.py --config /etc/retrocar/%i.json --heartbeat-path /run/retrocar/%i.heartbeat --grpc-socket /run/retrocar/%i.grpc.sock --health-socket /run/retrocar/diagd.grpc.sock
+Restart=on-failure
+RestartSec=2s
+TimeoutStopSec=15s
+RuntimeDirectory=retrocar
+RuntimeDirectoryMode=0750
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+LockPersonality=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+RestrictNamespaces=true
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+RestrictAddressFamilies=AF_UNIX
+ReadWritePaths=/run/retrocar /var/lib/retrocar /var/log/retrocar
+
+[Install]
+WantedBy=retrocar-stack.target

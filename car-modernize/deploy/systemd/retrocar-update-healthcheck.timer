@@ -1,0 +1,13 @@
+[Unit]
+Description=RetroCAR Pending Update Health Check Timer
+After=retrocar-stack.target
+
+[Timer]
+OnBootSec=45s
+OnUnitActiveSec=30s
+AccuracySec=5s
+Persistent=false
+Unit=retrocar-update-healthcheck.service
+
+[Install]
+WantedBy=timers.target

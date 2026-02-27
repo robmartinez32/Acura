@@ -1,0 +1,40 @@
+[Unit]
+Description=RetroCAR Qt UI Core
+PartOf=retrocar-stack.target
+After=retrocar-diagd.service graphical.target
+Requires=retrocar-diagd.service
+Wants=graphical.target
+ConditionPathExists=/opt/retrocar/bin/uicore
+
+[Service]
+Type=simple
+User=retrocar-ui
+Group=retrocar
+WorkingDirectory=/opt/retrocar
+EnvironmentFile=-/etc/retrocar/uicore.env
+Environment=QT_QPA_PLATFORM=xcb
+Environment=QT_ASSUME_STDERR_HAS_CONSOLE=1
+ExecStart=/opt/retrocar/bin/uicore
+Restart=on-failure
+RestartSec=2s
+TimeoutStopSec=10s
+RuntimeDirectory=retrocar
+RuntimeDirectoryMode=0750
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+LockPersonality=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+RestrictNamespaces=true
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+RestrictAddressFamilies=AF_UNIX
+ReadWritePaths=/run/retrocar /var/log/retrocar /var/lib/retrocar/uicore
+
+[Install]
+WantedBy=retrocar-stack.target
