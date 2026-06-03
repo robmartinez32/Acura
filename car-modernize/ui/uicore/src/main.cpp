@@ -25,9 +25,14 @@ int main(int argc, char *argv[]) {
 
   const QUrl url(u"qrc:/qt/qml/RetroCAR/qml/Main.qml"_qs);
 
-  QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed,
-                   &app, []() { QCoreApplication::exit(-1); },
-                   Qt::QueuedConnection);
+  QObject::connect(
+      &engine, &QQmlApplicationEngine::objectCreated, &app,
+      [url](QObject *object, const QUrl &objectUrl) {
+        if (!object && url == objectUrl) {
+          QCoreApplication::exit(-1);
+        }
+      },
+      Qt::QueuedConnection);
 
   engine.load(url);
   return app.exec();
