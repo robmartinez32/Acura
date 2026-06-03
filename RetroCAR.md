@@ -1,11 +1,11 @@
 # RetroCAR Deployment Plan
 
-Last Updated: 2026-02-22
+Last Updated: 2026-06-03
 Plan Owner: AI Coding Agent
 Execution Mode: One phase at a time (strict gate model)
 Current Phase: Phase 12 (System Validation: Bench + In-Car Staged Rollout) - In Progress
 Next Phase: Phase 13 (Optional Feature Pack Rollout)
-Current Next Step: Execute Phase 12 Stage 1 on Jetson bench (`test_phase12_local_gate.sh` already green locally), then run signed-update rollback drills and archive evidence under `docs/evidence/jetson/<date>-phase12-validation/`.
+Current Next Step: Archive Phase 12 Stage 1 Jetson backend/headless bench evidence, then resolve `uicore` display validation by selecting/building the dashboard screen target before Stage 2 read-only in-car rollout.
 
 ## Non-Negotiable Operating Rules
 
@@ -33,7 +33,7 @@ Current Next Step: Execute Phase 12 Stage 1 on Jetson bench (`test_phase12_local
 | 9 | Telemetry Tier 2 Analog Front-End | Code Complete / Validation Pending (Parallel by User Request) | Phase 8 code complete | Calibrated analog/tach inputs with protections validated |
 | 10 | Telemetry Tier 3 OBD/ECU | Code Complete / Validation Pending (Parallel by User Request) | Phase 9 complete | OBD/ECU integration with source arbitration stable |
 | 11 | Security Hardening + Updates + Reliability | Code Complete / Validation Pending (Parallel by User Request) | Phase 10 complete | Hardened services, signed updates, rollback, watchdog |
-| 12 | System Validation (Bench + In-Car) | In Progress (Parallel by User Request) | Phase 11 complete | Controlled in-car rollout complete with safety evidence |
+| 12 | System Validation (Bench + In-Car) | In Progress: Stage 1 backend/headless Jetson bench passed; display/UI validation pending | Phase 11 complete | Controlled in-car rollout complete with safety evidence |
 | 13 | Optional Feature Pack Rollout | Not Started | Phase 12 complete | Optional features delivered per priority and safety rules |
 
 ## Mandatory Update Workflow (Run on Every Meaningful Change)
@@ -100,6 +100,7 @@ Current Next Step: Execute Phase 12 Stage 1 on Jetson bench (`test_phase12_local
 | 2026-02-22 | Extended Phase 11 update safety path: implemented `apply_update_bundle.sh`, `mark_update_good.sh`, `rollback_last_update.sh`, and `check_update_health.sh` with pending-update health timer units (`retrocar-update-healthcheck.service/.timer`) | 11 | Signed updates now include staged apply, backup, pending validation, and automatic rollback trigger capability | Add hardening verification and full integration coverage for update health/rollback flows |
 | 2026-02-22 | Added hardening verification and coverage: implemented `check_systemd_hardening.sh`, added integration tests (`test_update_apply_rollback.py`, `test_update_health_and_hardening.py`), and added `test_phase11_hardening_local.sh` gate | 11 | Phase 11 now has executable local verification for unit hardening plus rollback behaviors beyond signature-only checks | Mark Phase 11 code complete/validation pending and start Phase 12 staged validation prep |
 | 2026-02-22 | Started Phase 12 execution prep: added validation matrix (`docs/phase12-validation-matrix.md`) and aggregate local gate (`scripts/test_phase12_local_gate.sh`) with passing artifacts | 12 | Bench/in-car validation is now structured with reproducible local preflight before Jetson and vehicle campaigns | Run Stage 1 Jetson bench scenarios and collect evidence bundles |
+| 2026-06-03 | Completed Phase 12 Stage 1 Jetson backend/headless bench validation on `nanorob`: stack boot, hardening check, signed update apply/mark-good, induced bad-update rollback, and 30-minute soak all passed with six backend services active | 12 | Jetson backend stack is validated for bench use; `uicore` was intentionally disabled because `/opt/retrocar/bin/uicore` is not built/installed yet, so display/kiosk validation remains pending | Archive evidence tarballs (`retrocar-phase12-stage1-evidence.tar.gz`, `retrocar-phase12-stage1-soak-evidence.tar.gz`) and build/validate `uicore` with chosen display before Stage 2 |
 
 ## Dependency and API Baseline (Tavily-Verified)
 
@@ -566,6 +567,19 @@ Progress (2026-02-22):
 - Added aggregate local preflight gate `car-modernize/scripts/test_phase12_local_gate.sh` chaining Phase 9/10/11 suites plus smoke checks; passing artifacts captured at `/tmp/retrocar-phase12-local-gate-latest`.
 - Updated install/runbook docs so Jetson bring-up includes Phase 11/12 validation gate paths and update rollback drills.
 
+Progress (2026-06-03):
+- Installed and ran the RetroCAR backend stack on Jetson host `nanorob` in headless bench mode. `retrocar-uicore.service` was disabled because no `/opt/retrocar/bin/uicore` binary/display target was installed.
+- Verified stack boot with six backend services active (`diagd`, `telemetryd`, `storaged`, `lightingd`, `headlightd`, `voiced`) and runtime snapshots under `/run/retrocar/`.
+- Captured systemd hardening evidence with `check_systemd_hardening.sh --run-systemd-analyze`; reported `ok=true` for RetroCAR service units.
+- Created and applied a signed update bundle, confirmed all backend services healthy, and marked version `0.1.0-jetson-good-20260602145743` as last-known-good.
+- Applied an intentionally broken signed update (`0.1.0-jetson-bad-20260602150011`), verified update healthcheck detected `telemetryd` failure, and confirmed rollback restored last-known-good with all backend services active.
+- Completed a 30-minute backend soak. Final sample showed all six backend services active, 0B swap use, and stable memory; the stack was still healthy during an extended overnight observation.
+- Evidence archives were created on the Jetson as `/home/rob/retrocar-phase12-stage1-evidence.tar.gz` and `/home/rob/retrocar-phase12-stage1-soak-evidence.tar.gz` and copied to the operator Mac desktop for preservation.
+
+Known Stage 1 gaps:
+- Display/kiosk validation is pending. Build/install `uicore` for the selected HDMI/USB display and re-enable `retrocar-uicore.service`.
+- Tier 2 analog and Tier 3 OBD inputs remained disabled/simulated during this backend bench. Vehicle-specific wiring and signal validation are still required before Stage 2/3.
+
 Exit Criteria:
 - Safety-critical scenarios pass.
 - In-car phase progression completed without unresolved critical defects.
@@ -611,6 +625,7 @@ Exit Criteria:
 |---|---|---|---|
 | Jetson Nano software base (Ubuntu 18.04 lineage) is aging | High | Open | Harden aggressively, minimize exposed surface, pin updates, consider platform migration path |
 | Qt6 availability/performance on Jetson Nano may be constrained | Medium | Open | Validate Qt6 packaging early; keep Qt5 fallback decision documented if needed |
+| Jetson bench backend passed with `uicore` intentionally disabled | Medium | Open | Select display target, build `/opt/retrocar/bin/uicore`, re-enable `retrocar-uicore.service`, and capture UI/kiosk evidence before read-only in-car rollout |
 | Strict service hardening may block required device access on first boot | Medium | Open | Use per-service drop-ins and capture required device access in evidence before in-car use |
 | Wake word package staleness (`openwakeword`) | Medium | Open | Re-checked via Tavily on 2026-02-22; keep optional and evaluate alternatives before lock-in |
 | VAD candidate licensing (`silero-vad` CC BY-NC 4.0) may conflict with commercial use | High | Open | Perform licensing review before adoption; keep fallback VAD plan |
@@ -628,9 +643,9 @@ Exit Criteria:
 
 ## Immediate Next Steps
 
-1. Run Phase 12 Stage 1 on Jetson bench: `test_phase12_local_gate.sh`, then execute signed-update apply/fail/auto-rollback drills and archive logs/snapshots.
-2. Capture `systemd-analyze security` reports and runtime status evidence for all RetroCAR units into `docs/evidence/jetson/<date>-phase12-validation/`.
-3. Begin Phase 12 Stage 2 read-only in-car campaign (telemetry/UI/logging only) before enabling any additional actuation paths.
+1. Archive Phase 12 Stage 1 backend/headless Jetson evidence under `docs/evidence/jetson/<date>-phase12-validation/` or another durable project evidence store.
+2. Select the dashboard display, build/install `/opt/retrocar/bin/uicore`, re-enable `retrocar-uicore.service`, and capture display/kiosk validation evidence on Jetson.
+3. Prepare Phase 12 Stage 2 read-only in-car campaign (power/display/telemetry/UI/logging only) before enabling lighting, analog/OBD coupling, or headlight actuation.
 
 ## Baseline Source Links (2026-02-22)
 
