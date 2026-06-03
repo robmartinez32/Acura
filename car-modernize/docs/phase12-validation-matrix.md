@@ -47,6 +47,18 @@ Required artifacts:
 - `/run/retrocar/*.json` snapshots at each scenario step.
 - Command transcript with timestamps and expected/actual results.
 
+Status (2026-06-03):
+- Backend/headless Stage 1 passed on Jetson host `nanorob`.
+- `stack_boot` passed with six backend services active: `diagd`, `telemetryd`, `storaged`, `lightingd`, `headlightd`, and `voiced`.
+- Systemd hardening check passed with `check_systemd_hardening.sh --run-systemd-analyze`.
+- Signed update apply + mark-good passed for `0.1.0-jetson-good-20260602145743`.
+- Induced bad-update rollback passed for `0.1.0-jetson-bad-20260602150011`; update healthcheck detected `telemetryd` failure and rollback restored last-known-good.
+- 30-minute backend soak passed with all six backend services active, stable memory, and 0B swap use. Services also remained healthy during extended overnight observation.
+- Evidence archives: `/home/rob/retrocar-phase12-stage1-evidence.tar.gz` and `/home/rob/retrocar-phase12-stage1-soak-evidence.tar.gz`.
+
+Known Stage 1 gap:
+- `retrocar-uicore.service` was intentionally disabled for headless bench because `/opt/retrocar/bin/uicore` was not built/installed. Display/kiosk validation must be run after selecting the HDMI/USB display, building `uicore`, and re-enabling the service.
+
 ## Stage 2: Vehicle read-only rollout
 
 Scope:
