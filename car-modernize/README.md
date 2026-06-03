@@ -14,7 +14,8 @@ This directory contains the code-first implementation scaffold for RetroCAR phas
 - Phase 8: code complete, validation pending (headlight bench MCU state machine + UI/operator controls + HIL runner).
 - Phase 9: code complete, validation pending (analog calibration/rules + diagnostics surfacing).
 - Phase 10: code complete, validation pending (OBD serial backend + arbitration + PID diagnostics).
-- Phase 11: in progress (signed apply/rollback tooling + hardening verification + watchdog-style rollback checks).
+- Phase 11: code complete, Jetson backend validation passed for signed apply/rollback tooling, hardening verification, and watchdog-style rollback checks.
+- Phase 12: in progress. Jetson backend/headless Stage 1 bench validation passed; `uicore` display/kiosk validation remains pending until `/opt/retrocar/bin/uicore` is built and installed for the selected display.
 
 ## Layout
 
@@ -44,7 +45,7 @@ cd car-modernize
 
 ## Notes
 
-- Hardware-dependent validation (Jetson, power, bench harness) is tracked separately and remains required before safety-critical deployment.
+- Hardware-dependent validation (Jetson, power, bench harness) is tracked separately and remains required before safety-critical deployment. Phase 12 Stage 1 backend/headless Jetson validation passed on `nanorob`; display/kiosk, power-cycle, and vehicle-coupled validation remain pending.
 - Each core Python service now exposes `HealthService` over UDS while also probing `diagd` health.
 - `diagd` publishes `/run/retrocar/health_snapshot.json` for the Qt diagnostics page model.
 - `telemetryd` now emits `TelemetryService.StreamSnapshots` and `storaged` ingests snapshots into SQLite.
@@ -63,4 +64,5 @@ cd car-modernize
 - Phase 11 hardening checks now include `deploy/scripts/check_systemd_hardening.sh` for directive/allowlist verification and optional `systemd-analyze security` report capture.
 - Phase 11 checklist and evidence expectations are tracked in `docs/security-phase11-checklist.md`.
 - Phase 12 staged validation scenarios and required artifacts are tracked in `docs/phase12-validation-matrix.md`.
+- `retrocar-uicore.service` may be intentionally disabled during headless bench validation when `/opt/retrocar/bin/uicore` is not installed. That produces a missing `uicore` heartbeat in diagnostics, but it is not a backend stack failure; fix by building/installing the Qt UI binary and re-enabling the service for display validation.
 - `voiced` now supports request/result JSON intent processing with rule-based utterance parsing, allowlisted gRPC command dispatch, push-to-talk WAV speech gating, pluggable STT/TTS adapter hooks, and runtime mic/privacy/cloud state controls.
