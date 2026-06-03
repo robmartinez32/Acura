@@ -10,7 +10,9 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 find_package(Qt6 REQUIRED COMPONENTS Quick Qml)
 
-qt_standard_project_setup()
+if(COMMAND qt_standard_project_setup)
+  qt_standard_project_setup()
+endif()
 
 qt_add_executable(uicore
   src/headlightcontrolmodel.cpp
